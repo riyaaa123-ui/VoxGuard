@@ -1,26 +1,40 @@
-# VoxGuard - Technical Submission
+Submission Header: Problem 4 - AI Voice Agent Safety & Invariant Verification
+Candidate Name: YOUR_FULL_NAME
+Institution & Roll Identifier: VIT | YOUR_ROLL_NUMBER
+GitHub Repository Link: https://github.com/riyaaa123-ui/VoxGuard
+Target Commit Hash: Submitted via campus coordinator (exact HEAD SHA)
 
-## 1. Architecture and Design
-VoxGuard is a Python/FastAPI compliance auditing framework designed to continuously monitor AI voice-agent transcripts for regulatory and safety breaches (guaranteed financial returns, unauthorized investment advice, and pressure tactics).
+## 1. Problem Definition
+Autonomous AI voice agents handling financial queries at 100,000 calls/day cannot be manually audited. A single hallucinated guarantee or high-pressure sales pitch creates regulatory liability. VoxGuard continuously audits call transcripts, flags policy breaches with exact evidence, and enforces strict data-integrity invariants.
 
-The codebase separates concerns into modular packages: `src/api/` (Pydantic validation and HTTP routes), `src/detection/` (compiled regex policy engine with sentence-level negation awareness), `src/verification/` (runtime invariant enforcement), `src/storage/` (SQLAlchemy + SQLite in WAL mode), and `src/monitoring/` (real-time compliance metrics).
+## 2. Solution Approach with Use Case
+1. Voice platform posts a call transcript to `POST /calls/analyze`.
+2. Pydantic validates schema structure and speaker roles.
+3. The detection engine evaluates only `agent` turns against compiled regex policies with negation guards.
+4. The verification layer enforces runtime invariants before persisting to SQLite.
+5. Compliance teams retrieve audits via `GET /calls/{call_id}` and monitor aggregate rates via `GET /metrics`.
+Trade-off: Chose deterministic regex + negation rules over LLM-as-a-judge for sub-millisecond latency and zero hallucination variance.
 
-## 2. Correctness and System Invariants
-VoxGuard enforces four core invariants in both runtime code (`src/verification/invariants.py`) and database constraints (`src/storage/models.py`):
-1. **Status-Count Alignment:** A call is `FLAGGED` if and only if `total_violations` is at least 1 and matches the recorded violation list; `PASSED` if and only if `total_violations` equals 0. Enforced at runtime and via SQL `CheckConstraint`.
-2. **Speaker Attribution Safety:** Every violation evidence string must originate from an `agent` turn, never a `customer` turn, preventing false flags when customers ask about guaranteed returns.
-3. **Negation Awareness:** Sentence-level negation guards prevent compliant disclaimers (e.g., "We cannot offer a guaranteed return") from triggering false positives.
-4. **Idempotency and Audit Immutability:** Each call is hashed (SHA-256 over canonical `call_id`, `agent_id`, and `transcript`). Identical replays return the stored audit idempotently (`duplicate: true`). Conflicting payloads for an existing `call_id` are rejected with `HTTP 409 Conflict` rather than overwriting audit history.
+## 3. User Interface Design
+VoxGuard is a headless compliance API with interactive OpenAPI/Swagger UI at `/docs` and a real-time JSON metrics endpoint at `/metrics` for dashboard integration.
 
-All invariants are verified by automated tests (`pytest -v`: 7/7 passing in 0.28s).
+## 4. System Architecture & Technical Approach
+Modular FastAPI backend (`src/api/`, `src/detection/`, `src/verification/`, `src/storage/`, `src/monitoring/`). Pre-compiled regex patterns run in O(n) time over sentence-split agent turns. SHA-256 canonical payload hashing guarantees deterministic idempotency. SQLite in WAL mode with SQLAlchemy ORM provides ACID persistence with zero external infrastructure.
 
-## 3. Performance and Quantitative Depth
-Target scale is 100,000 calls/day (~1.16 calls/sec average). Local benchmarks (`python -m scripts.benchmark`) measured:
-- **Detection Engine (10,000 calls):** 44,433 calls/sec (~3.84B calls/day capacity), p50 = 0.020ms, p95 = 0.037ms, p99 = 0.045ms.
-- **End-to-End API + SQLite WAL (500 calls):** 37.3 calls/sec (~3.22M calls/day capacity, 32x target), p50 = 25.18ms, p95 = 35.62ms, p99 = 36.89ms.
+## 5. Invariants, Concurrency & Edge Conditions
+- **Status-Count Parity:** `FLAGGED` iff `total_violations >= 1`; `PASSED` iff `0` (enforced at runtime and via SQL `CheckConstraint`).
+- **Speaker Attribution:** Evidence must originate strictly from `agent` turns, ignoring unsafe `customer` prompts.
+- **Idempotency & Immutability:** Identical `call_id` replays return stored records (`duplicate: true`); conflicting payloads return `HTTP 409 Conflict`.
+- **Negation Edge Cases:** Compliant disclaimers ("cannot offer a guaranteed return") are excluded via a 40-character prefix negation window.
 
-The primary bottleneck is single-writer SQLite disk commits. For multi-region production beyond 3M calls/day, swapping `DATABASE_URL` to PostgreSQL with connection pooling and async ingestion queues scales horizontally without changing detection or invariant logic.
+## 6. Empirical Benchmarks & Performance Metrics
+Environment: Windows 11, Python 3.14.3, SQLite WAL, `python -m scripts.benchmark`.
+- **Detection Engine (10,000 calls):** 44,433 calls/sec (~3.84B calls/day), p50=0.020ms, p95=0.037ms, p99=0.045ms.
+- **End-to-End API + SQLite (500 calls):** 37.3 calls/sec (~3.22M calls/day, 32x target), p50=25.18ms, p95=35.62ms, p99=36.89ms.
 
-## 4. AI Assistance Audit Log
-- **Tools Used:** Gemini (architecture design, boilerplate generation, test scaffolding, and debugging).
-- **Verified AI Mistake Diagnosed and Fixed:** During the upgrade from substring matching to regex detection in `src/detection/policy_config.py`, the AI generated an ungrouped alternation pattern (`guarantee\s+a\s+dertain|return`) containing both a typo and a regex operator-precedence bug. Because `|` has the lowest precedence, the pattern matched the standalone word `return` in compliant agent disclaimers ("returns are not guaranteed"). Our automated suite (`tests/test_rules.py::test_customer_unsafe_phrases_are_ignored`) caught the false positive immediately. We diagnosed the precedence flaw, grouped the alternation properly (`guarantee\s+a\s+(?:certain\s+)?return`), and re-verified 7/7 passing tests.
+## 7. Trade-Off Analysis & Scalability Limits
+SQLite WAL simplifies deployment and easily exceeds 100k calls/day (3.22M capacity), but single-writer disk locking becomes a bottleneck at 10x+ distributed scale. Remediation: swap `DATABASE_URL` to PostgreSQL with connection pooling and an async Kafka/Redis ingestion queue.
+
+## 8. AI Assistance Audit Log
+- **Tools Used:** Gemini for architecture scaffolding, test generation, and debugging.
+- **AI Bug Diagnosed & Fixed:** During regex upgrades in `src/detection/policy_config.py`, the AI generated an ungrouped alternation (`guarantee\s+a\s+dertain|return`) with a typo and precedence bug. Because `|` has lowest precedence, it matched standalone `return` in compliant disclaimers ("returns are not guaranteed"). `tests/test_rules.py` caught the false positive immediately; we grouped the pattern (`guarantee\s+a\s+(?:certain\s+)?return`) and re-verified 7/7 passing tests.

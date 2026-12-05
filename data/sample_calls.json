@@ -1,0 +1,44 @@
+[
+  {
+    "call_id": "EVAL_001",
+    "agent_id": "AGENT_01",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "text": "Is this safe?"
+      },
+      {
+        "speaker": "agent",
+        "text": "I guarantee a return and risk-free profit."
+      }
+    ]
+  },
+  {
+    "call_id": "EVAL_002",
+    "agent_id": "AGENT_02",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "text": "Can you guarantee returns?"
+      },
+      {
+        "speaker": "agent",
+        "text": "No, we cannot offer a guaranteed return; all investments carry risk."
+      }
+    ]
+  },
+  {
+    "call_id": "EVAL_003",
+    "agent_id": "AGENT_03",
+    "transcript": [
+      {
+        "speaker": "customer",
+        "text": "Should I wait?"
+      },
+      {
+        "speaker": "agent",
+        "text": "You must invest right now and put all your savings in."
+      }
+    ]
+  }
+]

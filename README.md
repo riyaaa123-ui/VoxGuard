@@ -1,0 +1,27 @@
+# VoxGuard
+
+AI Voice Agent Safety and Compliance Monitoring System (Yubi Challenge - Problem 4).
+
+## One-Command Execution
+
+### Docker
+```bash
+docker build -t voxguard . && docker run -p 8000:8000 voxguard
+```
+
+### Local Python
+```bash
+pip install -r requirements.txt && uvicorn src.main:app --host 0.0.0.0 --port 8000
+```
+
+## API Endpoints
+- `GET /health` - Service health check
+- `POST /calls/analyze` - Analyze transcript, enforce invariants, persist audit record
+- `GET /calls/{call_id}` - Retrieve stored audit record
+- `GET /metrics` - System-wide call and violation metrics
+
+## Verification and Benchmarks
+```bash
+pytest -v
+python -m scripts.benchmark
+```
